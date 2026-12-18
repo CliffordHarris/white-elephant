@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&family=Rammetto+One&display=swap" rel="stylesheet">
 <style>
-/* Plan: a gift-wrap counter. Cream paper page, forest green ink, pink-red accent; all the colour lives in the patterned parcels. */
-:root{color-scheme:light;--bg:#FDF8EC;--surface:#FFFDF6;--ink:#1E4D2B;--muted:#5A735F;--line:#E3DAC0;--accent:#E23A63;--ok:#1F6F5C;--lock:#9A6A00;
+/* Plan: a gift-wrap counter. Cream-pink paper page, forest green ink, pink-red accent; all the colour lives in the patterned parcels. */
+:root{color-scheme:light;--bg:#FBEDE6;--surface:#FFF8F4;--ink:#1E4D2B;--muted:#5A735F;--line:#E6D0C6;--accent:#E23A63;--ok:#1F6F5C;--lock:#9A6A00;
 --display:"Rammetto One","Cooper Black",Georgia,serif;--body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -120,8 +120,8 @@ label.c input{margin-top:4px}
 .gift.wrapped::before,.gift.wrapped::after{content:"";position:absolute;background:var(--rib);box-shadow:0 0 0 1px rgba(0,0,0,.12)}
 .gift.wrapped::before{left:50%;top:0;bottom:0;width:20px;transform:translateX(-50%)}
 .gift.wrapped::after{top:42%;left:0;right:0;height:20px}
-.gift .no{position:absolute;top:10px;left:10px;z-index:1;background:#FFFDF6;color:#1E4D2B;font-family:var(--mono);font-size:13px;font-weight:500;padding:2px 8px;border-radius:3px;transform:rotate(-4deg);box-shadow:0 1px 0 rgba(0,0,0,.25)}
-.gift.wrapped .btn{position:relative;z-index:1;background:#FFFDF6;color:#1E4D2B;border-color:#1E4D2B}
+.gift .no{position:absolute;top:10px;left:10px;z-index:1;background:#FFF8F4;color:#1E4D2B;font-family:var(--mono);font-size:13px;font-weight:500;padding:2px 8px;border-radius:3px;transform:rotate(-4deg);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.gift.wrapped .btn{position:relative;z-index:1;background:#FFF8F4;color:#1E4D2B;border-color:#1E4D2B}
 .gift.open{background:var(--surface);border:1.5px solid var(--line);overflow:hidden}
 .gift.open.mine-turn{border-color:var(--accent)}
 .gift.open .scrap{height:14px;flex:none}
@@ -145,7 +145,7 @@ label.c input{margin-top:4px}
 .w3{background:repeating-linear-gradient(90deg,var(--p) 0 12px,var(--q) 12px 16px)}
 .w4{background:linear-gradient(135deg,var(--q) 25%,transparent 25%) -10px 0/20px 20px,linear-gradient(225deg,var(--q) 25%,transparent 25%) -10px 0/20px 20px,var(--p)}
 .w5{background:linear-gradient(var(--q) 2px,transparent 2px) 0 0/16px 16px,linear-gradient(90deg,var(--q) 2px,transparent 2px) 0 0/16px 16px,var(--p)}
-.c0{--p:#1F6F5C;--q:#2F9179;--rib:#F1C55A}.c1{--p:#E0A526;--q:#F3CF73;--rib:#E23A63}.c2{--p:#6B3A6E;--q:#8E5892;--rib:#F1C55A}.c3{--p:#3F7FB5;--q:#74ABD6;--rib:#FFFDF6}.c4{--p:#F3EBDD;--q:#E23A63;--rib:#1F6F5C}
+.c0{--p:#1F6F5C;--q:#2F9179;--rib:#F1C55A}.c1{--p:#E0A526;--q:#F3CF73;--rib:#E23A63}.c2{--p:#6B3A6E;--q:#8E5892;--rib:#F1C55A}.c3{--p:#3F7FB5;--q:#74ABD6;--rib:#FFF8F4}.c4{--p:#F3EBDD;--q:#E23A63;--rib:#1F6F5C}
 .side{display:flex;flex-direction:column;gap:16px;min-width:0}
 .side h2{font-size:18px}
 .order{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
