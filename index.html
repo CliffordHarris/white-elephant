@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual white elephant</title>
+<meta name="claude:search" content="A white elephant gift swap game for remote groups on a video call, also known as Yankee swap or Dirty Santa. Guests join with a name and a secret gift, the page shuffles the turn order, and each player opens a wrapped parcel or steals an opened one until every gift is claimed. Shows a grid of patterned wrapped parcels, a turn list, a play-by-play log, and a final list of who ships what to whom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&family=Rammetto+One&display=swap" rel="stylesheet">
+<style>
+/* Plan: a gift-wrap counter. Cream paper page, forest green ink, pink-red accent; all the colour lives in the patterned parcels. */
+:root{color-scheme:light;--bg:#FDF8EC;--surface:#FFFDF6;--ink:#1E4D2B;--muted:#5A735F;--line:#E3DAC0;--accent:#E23A63;--ok:#1F6F5C;--lock:#9A6A00;
+--display:"Rammetto One","Cooper Black",Georgia,serif;--body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);padding:24px 16px 56px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{border:2px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 18px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.small{padding:5px 12px;font-size:14px;border-width:1.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:18px}
+.top h1{font-size:clamp(34px,7vw,60px);letter-spacing:-.01em}
+.top h1 span{color:var(--accent)}
+.top p{margin:8px 0 0;max-width:46ch;color:var(--muted)}
+.status{display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:340px}
+.chip{display:inline-flex;gap:8px;align-items:center;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.chip.live i{background:var(--ok)}.chip.solo i{background:var(--lock)}.chip.bad i{background:var(--accent)}
+.status small{color:var(--muted);font-size:14px}
+</style>
+<header class="top">
+  <div>
+    <h1>White <span>elephant</span></h1>
+    <p>A gift swap for people who are not in the same room. Open this page on your video call and play it together.</p>
+  </div>
+  <div class="status">
+    <span class="chip" id="chip"><i></i><span id="chipText">Connecting to the shared game</span></span>
+    <small id="role">Checking whether this page can sync between everyone on the call.</small>
+    <button class="btn small ghost" id="soloNow" type="button" hidden>Play on this screen without syncing</button>
+  </div>
+</header>
+
+<style>
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:760px){.lobby{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h2{font-size:22px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;min-width:0}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+label.f span{font-weight:400;color:var(--muted)}
+input[type=text],input[type=url],textarea,select{background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{resize:vertical;min-height:60px}
+label.c{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+label.c input{margin-top:4px}
+.guests{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.guests li{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);min-width:0}
+.guests li:first-child{border-top:0}
+.guests .who{flex:1;min-width:0;overflow-wrap:anywhere}
+.guests .who b{font-weight:600}
+.guests .who small{display:block;color:var(--muted)}
+.swatch{width:26px;height:26px;border-radius:5px;flex:none;border:1px solid rgba(0,0,0,.15)}
+.tag{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--muted)}
+.x{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:14px;padding:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.empty{color:var(--muted);border:1.5px dashed var(--line);border-radius:10px;padding:16px;text-align:left}
+</style>
+<section class="lobby" id="lobby" aria-label="Before the game">
+  <form class="panel" id="join" autocomplete="off">
+    <h2 id="joinTitle">Join the swap</h2>
+    <fieldset id="joinSet">
+      <label class="c" id="proxyRow" hidden><input type="checkbox" id="proxy"> <span>I am adding this for someone else on the call</span></label>
+      <label class="f">Name <input type="text" id="nm" maxlength="40" required placeholder="Who is playing"></label>
+      <label class="f">Gift <span>Optional. Leave it blank and the giver unwraps it on camera when it is picked.</span><input type="text" id="gf" maxlength="80" placeholder="Blank keeps it a surprise for everyone"></label>
+      <label class="f">Note for whoever unwraps it <span>Optional.</span><textarea id="nt" maxlength="200" placeholder="Why it is great, or terrible"></textarea></label>
+      <label class="f">Link <span>Optional. Must start with https://</span><input type="url" id="lk" maxlength="300" placeholder="https://"></label>
+      <div class="row"><button class="btn" id="joinBtn" type="submit">Wrap it and join</button><span class="muted" id="joinHint"></span></div>
+    </fieldset>
+  </form>
+
+  <div class="panel">
+    <h2>Guest list</h2>
+    <p class="muted" id="count" style="margin:0">Nobody has joined yet.</p>
+    <ul class="guests" id="guests"></ul>
+    <div class="empty" id="guestsEmpty">Add each guest by name. Every guest brings one gift. You need at least three guests to start.</div>
+    <div class="row" id="exampleRow" hidden><button class="btn small ghost" id="exampleBtn" type="button">Load five example guests to try it</button></div>
+    <fieldset id="setSet">
+      <label class="f">A gift locks after <select id="maxSteals"><option value="2">2 steals</option><option value="3" selected>3 steals</option><option value="4">4 steals</option></select></label>
+      <label class="c"><input type="checkbox" id="finalSwap" checked> <span>Whoever goes first gets one final swap at the end</span></label>
+    </fieldset>
+    <div class="row"><button class="btn" id="startBtn" type="button" disabled>Shuffle the order and start</button><span class="muted" id="startHint">Waiting for guests.</span></div>
+  </div>
+</section>
+
+<style>
+.table{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+@media (max-width:860px){.table{grid-template-columns:minmax(0,1fr)}}
+.banner{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;background:var(--ink);color:var(--bg);border-radius:14px;padding:18px 22px}
+.banner h2{font-size:clamp(24px,4.5vw,38px)}
+.banner p{margin:4px 0 0;opacity:.85}
+.banner .mono{font-size:13px;opacity:.75;text-transform:uppercase;letter-spacing:.08em}
+.banner .btn{border-color:var(--bg);background:var(--bg);color:var(--ink)}
+.pile{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.gift{position:relative;border-radius:10px;min-height:168px;display:flex;flex-direction:column;min-width:0}
+.gift.wrapped{justify-content:flex-end;align-items:center;padding:12px;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.12)}
+.gift.wrapped::before,.gift.wrapped::after{content:"";position:absolute;background:var(--rib);box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.gift.wrapped::before{left:50%;top:0;bottom:0;width:20px;transform:translateX(-50%)}
+.gift.wrapped::after{top:42%;left:0;right:0;height:20px}
+.gift .no{position:absolute;top:10px;left:10px;z-index:1;background:#FFFDF6;color:#1E4D2B;font-family:var(--mono);font-size:13px;font-weight:500;padding:2px 8px;border-radius:3px;transform:rotate(-4deg);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.gift.wrapped .btn{position:relative;z-index:1;background:#FFFDF6;color:#1E4D2B;border-color:#1E4D2B}
+.gift.open{background:var(--surface);border:1.5px solid var(--line);overflow:hidden}
+.gift.open.mine-turn{border-color:var(--accent)}
+.gift.open .scrap{height:14px;flex:none}
+.gift.open .in{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.gift.open h3{font-family:var(--body);font-weight:700;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.gift.open p{margin:0;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.gift.open .row{gap:6px;flex-wrap:nowrap}
+.gift.open .row input{flex:1;min-width:0;width:auto;padding:5px 8px;font-size:14px}
+.gift.open a{font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.gift.open .held{font-size:14px;font-weight:600;margin-top:auto;padding-top:6px}
+.pips{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted)}
+.pips i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--muted)}
+.pips i.on{background:var(--accent);border-color:var(--accent)}
+.pips.locked{color:var(--lock);font-weight:700}
+.pips.locked i{background:var(--lock);border-color:var(--lock)}
+.pop{animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{0%{transform:scale(.7) rotate(-6deg);opacity:.2}100%{transform:none;opacity:1}}
+.w0{background:repeating-linear-gradient(45deg,var(--p) 0 10px,var(--q) 10px 20px)}
+.w1{background:radial-gradient(var(--q) 22%,transparent 24%) 0 0/18px 18px,var(--p)}
+.w2{background:conic-gradient(var(--q) 25%,var(--p) 0 50%,var(--q) 0 75%,var(--p) 0) 0 0/24px 24px}
+.w3{background:repeating-linear-gradient(90deg,var(--p) 0 12px,var(--q) 12px 16px)}
+.w4{background:linear-gradient(135deg,var(--q) 25%,transparent 25%) -10px 0/20px 20px,linear-gradient(225deg,var(--q) 25%,transparent 25%) -10px 0/20px 20px,var(--p)}
+.w5{background:linear-gradient(var(--q) 2px,transparent 2px) 0 0/16px 16px,linear-gradient(90deg,var(--q) 2px,transparent 2px) 0 0/16px 16px,var(--p)}
+.c0{--p:#1F6F5C;--q:#2F9179;--rib:#F1C55A}.c1{--p:#E0A526;--q:#F3CF73;--rib:#E23A63}.c2{--p:#6B3A6E;--q:#8E5892;--rib:#F1C55A}.c3{--p:#3F7FB5;--q:#74ABD6;--rib:#FFFDF6}.c4{--p:#F3EBDD;--q:#E23A63;--rib:#1F6F5C}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.side h2{font-size:18px}
+.order{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.order li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 8px;padding:8px 8px;border-radius:8px;overflow-wrap:anywhere}
+.order li.now{background:var(--ink);color:var(--bg)}
+.order li .n{font-family:var(--mono);font-size:13px;opacity:.7;padding-top:2px}
+.order li small{grid-column:2;opacity:.75;font-size:13px}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.log li:first-child{color:var(--ink);font-weight:600}
+</style>
+<section class="table" id="table" hidden aria-label="The game">
+  <div class="banner" id="banner" aria-live="polite"></div>
+  <div class="pile" id="pile"></div>
+  <aside class="side">
+    <div class="panel"><h2>Turn order</h2><ol class="order" id="order"></ol></div>
+    <div class="panel"><h2>Play by play</h2><ul class="log" id="log"></ul></div>
+    <div class="panel" id="hostTools" hidden><h2>Host tools</h2><div class="row" id="hostRow"></div></div>
+  </aside>
+</section>
+
+<style>
+.done{display:flex;flex-direction:column;gap:18px}
+.done h2{font-size:clamp(26px,5vw,40px)}
+.results{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.results li{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.results .scrap{height:10px}
+.results .in{padding:14px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.results b{font-size:17px}
+.results .ship{font-size:14px;color:var(--muted);border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
+</style>
+<section class="done" id="done" hidden aria-label="Results">
+  <h2>Everything is unwrapped</h2>
+  <p class="muted" style="margin:0;max-width:60ch">Each giver now sends their gift to the person who ended up with it. Sort out addresses with each other directly, not on this page.</p>
+  <ul class="results" id="results"></ul>
+  <div class="row" id="doneRow"></div>
+</section>
+
+<style>
+.rules{border-top:2px solid var(--ink);padding-top:20px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px 32px}
+@media (max-width:700px){.rules{grid-template-columns:minmax(0,1fr)}}
+.rules h2{font-size:22px}
+.rules ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:65ch}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;max-width:min(92vw,520px);font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:5}
+</style>
+<section class="rules" aria-label="How to play">
+  <h2>How it works</h2>
+  <ol>
+    <li>The host adds every guest's name. Each guest keeps their own wrapped gift at home. Parcel numbers are shuffled, so nobody knows whose gift is behind which number, the host included.</li>
+    <li>When a parcel is opened, the page names its giver, who unwraps the real gift on camera. The host can then type in what it was.</li>
+    <li>The host starts the game and the page draws a random turn order.</li>
+    <li>On your turn, call out your move: open any wrapped parcel, or steal a gift someone has already opened. The host clicks it.</li>
+    <li>If your gift is stolen, you go again straight away. You can open or steal, but you cannot take back the gift that was just taken from you.</li>
+    <li>A gift locks once it reaches the steal limit and stays with its holder for good.</li>
+    <li>When the last parcel is opened, the first player may trade with any unlocked gift, since they had nothing to steal at the start.</li>
+    <li>The results list shows who sends what to whom.</li>
+  </ol>
+</section>
+
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/* ---------- pure game rules (no DOM) ---------- */
+const clone = o => JSON.parse(JSON.stringify(o));
+const defaultGame = () => ({phase:'lobby',order:[],turn:0,current:null,held:{},blocked:null,log:[],maxSteals:3,finalSwap:true,undo:null});
+const normalize = d => Object.assign(defaultGame(), clone(d || {}));
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function startGame(g, ids){const n=defaultGame();n.maxSteals=g.maxSteals;n.finalSwap=g.finalSwap;n.phase='playing';n.order=shuffle(ids);n.current=n.order[0];return n;}
+const giftOf = (g,pid) => Object.keys(g.held).find(k => g.held[k].holder===pid) || null;
+const isLocked = (g,gid) => !!g.held[gid] && g.held[gid].steals>=g.maxSteals;
+function canTake(g,gid){ // can the current player steal (or swap for) this opened gift?
+  const h=g.held[gid]; if(!h||!g.current||h.holder===g.current||isLocked(g,gid)) return false;
+  return g.phase==='swap' || (g.phase==='playing' && gid!==g.blocked);
+}
+function move(game,type,gid){
+  const g=clone(game), a=g.current; if(!a) return null;
+  g.undo={phase:g.phase,turn:g.turn,current:a,held:clone(g.held),blocked:g.blocked};
+  if(type==='open'){
+    if(g.phase!=='playing'||g.held[gid]||!g.order.includes(gid)) return null;
+    g.held[gid]={holder:a,steals:0}; g.blocked=null; g.log.push({t:'open',a,g:gid}); g.turn++;
+    if(g.turn>=g.order.length){
+      g.current=g.order[0]; g.phase='swap';
+      if(!g.finalSwap||!g.order.some(k=>canTake(g,k))){g.phase='done';g.current=null;}
+    } else g.current=g.order[g.turn];
+  } else if(type==='steal'){
+    if(g.phase!=='playing'||!canTake(g,gid)) return null;
+    const v=g.held[gid].holder; g.held[gid]={holder:a,steals:g.held[gid].steals+1}; g.blocked=gid; g.current=v; g.log.push({t:'steal',a,g:gid,v});
+  } else if(type==='swap'){
+    if(g.phase!=='swap'||!canTake(g,gid)) return null;
+    const mine=giftOf(g,a), v=g.held[gid].holder; g.held[gid].holder=a; if(mine) g.held[mine].holder=v;
+    g.log.push({t:'swap',a,g:gid,v}); g.phase='done'; g.current=null;
+  } else if(type==='keep'){
+    if(g.phase!=='swap') return null; g.log.push({t:'keep',a}); g.phase='done'; g.current=null;
+  } else return null;
+  g.log=g.log.slice(-40); return g;
+}
+function undoMove(game){ if(!game.undo) return null; const g=clone(game); Object.assign(g,g.undo); g.undo=null; g.log.pop(); return g; }
+/* ---------- end pure rules ---------- */
+if (typeof module!=='undefined') module.exports={defaultGame,startGame,move,undoMove,canTake,giftOf,isLocked};
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, attrs={}, ...kids) => { const n=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)){ if(v==null||v===false) continue;
+    if(k==='class') n.className=v; else if(k==='text') n.textContent=v; else if(k==='click') n.addEventListener('click',v); else n.setAttribute(k, v===true?'':v); }
+  for(const c of kids.flat()){ if(c==null||c===false) continue; n.append(c.nodeType?c:document.createTextNode(String(c))); }
+  return n; };
+const LS='white-elephant-solo-v1';
+const S={mode:'loading',db:null,meId:null,host:false,userReady:false,readOnly:false,readyP:false,confirmedG:false,slow:false,dead:false,busy:false,players:{},game:defaultGame(),seenOpen:null,prefilled:false};
+let pendingSolo=null;
+
+const nameOf = id => (S.players[id] && S.players[id].name) || 'Someone';
+const titleOf = id => { const p=S.players[id]; return p ? (p.title || (p.name ? 'the gift from '+p.name : 'a mystery gift')) : 'a mystery gift'; };
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+const hash = s => { let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))>>>0; return h; };
+const wrapClass = id => 'w'+(hash(id)%6)+' c'+((hash(id)>>>3)%5);
+const myEntry = () => S.meId ? Object.entries(S.players).find(([,p]) => p.by===S.meId && !p.proxy) : null;
+const isSolo = () => S.mode==='solo';
+const canHost = () => isSolo() || (S.host && !S.readOnly);
+const canAct = () => { const g=S.game; if(!g.current) return false; if(isSolo()) return true; if(S.readOnly||!S.confirmedG) return false; const me=myEntry(); return S.host || (me && me[0]===g.current); };
+const sortedIds = () => Object.keys(S.players).sort((a,b)=>(S.players[a].at||0)-(S.players[b].at||0));
+
+let toastT; function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,5000); }
+
+/* ----- saving: shared store when it exists, this browser otherwise ----- */
+function persistSolo(){ try{ localStorage.setItem(LS, JSON.stringify({players:S.players,game:S.game})); }catch(e){} }
+async function act(fn){
+  if(S.busy) return; S.busy=true;
+  try{ await fn(); }
+  catch(e){
+    if(e && e.code==='invalid_argument' && !isSolo()){ S.readOnly=true; toast('This device cannot change the game. Call out your move and the host will click it for you.'); }
+    else if(e && e.code==='quota_exceeded') toast('The game is out of storage. Ask the host to clear old guests.');
+    else toast('That did not save. Check your connection and try again.');
+  }
+  S.busy=false; render();
+}
+async function putPlayer(id,data){ if(isSolo()){ S.players[id]=data; persistSolo(); } else await S.db.doc('players/'+id).set(data); }
+async function delPlayer(id){ if(isSolo()){ delete S.players[id]; persistSolo(); } else await S.db.doc('players/'+id).delete(); }
+async function putGame(g){ if(!g) return; if(isSolo()){ S.game=g; persistSolo(); } else { if(!S.confirmedG){ toast('Still connecting to the shared game. Try again in a moment.'); return; } await S.db.doc('game/state').set(g); } }
+
+/* ----- lobby ----- */
+function fillForm(p){ $('nm').value=p?p.name:''; $('gf').value=p?p.title:''; $('nt').value=p?(p.note||''):''; $('lk').value=p?(p.link||''):''; }
+function renderLobby(){
+  const g=S.game, ids=sortedIds(), me=myEntry(), solo=isSolo();
+  const proxyMode = solo || !S.meId || $('proxy').checked;
+  $('proxyRow').hidden = solo || !S.meId || !S.host;
+  const ready = solo || (S.readyP && S.userReady && !S.readOnly && !S.dead);
+  $('joinSet').disabled = !ready;
+  if(me && !proxyMode && !S.prefilled && !$('nm').value && !$('gf').value){ fillForm(me[1]); S.prefilled=true; }
+  const editing = !!me && !proxyMode;
+  $('joinTitle').textContent = solo ? 'Add a guest' : editing ? 'Your gift' : proxyMode && S.meId ? 'Add a guest' : 'Join the swap';
+  $('joinBtn').textContent = editing ? 'Save changes' : solo||proxyMode&&S.meId ? 'Wrap it and add them' : 'Wrap it and join';
+  $('joinHint').textContent = S.readOnly ? 'You are watching. Ask the host to add you.' : solo ? 'Names are enough. Leave the gift blank to keep it a surprise for you too.' : editing ? 'You are in. Only you can see this until it is opened.' : !ready ? 'Connecting.' : '';
+  $('count').textContent = ids.length ? ids.length+(ids.length===1?' guest':' guests')+', '+ids.length+(ids.length===1?' gift':' gifts')+' wrapped.' : 'Nobody has joined yet.';
+  $('guestsEmpty').hidden = ids.length>0;
+  $('exampleRow').hidden = !(solo && ids.length===0);
+  const list=$('guests'); list.replaceChildren(...ids.map(id=>{ const p=S.players[id], mine=me&&me[0]===id, canRemove=canHost()||(S.meId&&p.by===S.meId&&!S.readOnly);
+    return el('li',{}, el('span',{class:'swatch '+wrapClass(id),'aria-hidden':'true'}),
+      el('span',{class:'who'}, el('b',{text:p.name||'Someone'}), mine?' (you)':'', p.example?el('span',{class:'tag',text:'example'}):null,
+        el('small',{text:!p.title?'Gift revealed on camera':(mine||solo)?'Bringing: '+p.title:'Gift wrapped'})),
+      canRemove?el('button',{class:'x',type:'button',text:'Remove','aria-label':'Remove '+(p.name||'guest'),click:()=>act(()=>delPlayer(id))}):null); }));
+  const host=canHost();
+  $('setSet').disabled=!host;
+  if(document.activeElement!==$('maxSteals')) $('maxSteals').value=String(g.maxSteals);
+  if(document.activeElement!==$('finalSwap')) $('finalSwap').checked=!!g.finalSwap;
+  $('startBtn').disabled = !(host && ids.length>=3 && (solo||S.confirmedG));
+  $('startHint').textContent = ids.length<3 ? 'Need '+(3-ids.length)+' more '+(3-ids.length===1?'guest':'guests')+'.' : host ? (solo||S.confirmedG?'Everyone in? Start when ready.':'Connecting.') : 'The host starts the game.';
+}
+$('join').addEventListener('submit', e=>{ e.preventDefault();
+  const name=$('nm').value.trim(), title=$('gf').value.trim(), note=$('nt').value.trim(); let link=$('lk').value.trim();
+  if(!name){ toast('Add a name first.'); return; }
+  if(link && !/^https:\/\//i.test(link)){ toast('The link must start with https://'); return; }
+  if(S.game.phase!=='lobby'){ toast('The game has already started.'); return; }
+  const proxy = isSolo() || !S.meId || $('proxy').checked, me=myEntry();
+  const editing = !proxy && me, id = editing ? me[0] : 'p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-3);
+  const data={name,title,note,link,live:!title,by:S.meId||null,proxy:!!proxy,at:editing?(me[1].at||Date.now()):Date.now()};
+  act(async()=>{ await putPlayer(id,data); if(proxy){ fillForm(null); $('nm').focus(); } else S.prefilled=true; toast(editing?'Saved.':name+' is in.'); });
+});
+$('proxy').addEventListener('change', ()=>{ const me=myEntry(); fillForm($('proxy').checked?null:(me?me[1]:null)); render(); });
+for(const id of ['maxSteals','finalSwap']) $(id).addEventListener('change', ()=>{ if(!canHost()||S.game.phase!=='lobby') return;
+  const g=clone(S.game); g.maxSteals=Number($('maxSteals').value)||3; g.finalSwap=$('finalSwap').checked; act(()=>putGame(g)); });
+$('startBtn').addEventListener('click', ()=>{ const ids=sortedIds(); if(ids.length<3||!canHost()) return; act(()=>putGame(startGame(S.game,ids))); });
+$('exampleBtn').addEventListener('click', ()=>{ if(!isSolo()) return;
+  [['Priya','Heated socks','Battery pack included.'],['Dan','A jigsaw of baked beans','1,000 pieces.'],['Mei','Fancy olive oil',''],['Tomas','Desk-size cornhole',''],['Aisha','A $25 bookshop gift card','']]
+    .forEach(([name,title,note],i)=>{ S.players['ex'+i]={name,title,note,link:'',by:null,proxy:true,at:Date.now()+i,example:true}; });
+  persistSolo(); render(); });
+
+/* ----- the table ----- */
+function twoStep(label,fn,cls){ let armed=false,t; const b=el('button',{class:cls||'btn small ghost',type:'button',text:label});
+  b.addEventListener('click',()=>{ if(!armed){ armed=true; b.textContent='Click again to confirm'; t=setTimeout(()=>{armed=false;b.textContent=label;},4000); return; } clearTimeout(t); fn(); }); return b; }
+function logLine(e){ const a=nameOf(e.a);
+  if(e.t==='open') return a+' opened '+titleOf(e.g)+'.';
+  if(e.t==='steal') return a+' stole '+titleOf(e.g)+' from '+nameOf(e.v)+'.';
+  if(e.t==='swap') return a+' used the final swap to take '+titleOf(e.g)+' from '+nameOf(e.v)+'.';
+  return a+' kept their gift.'; }
+function nameBox(gid){ const i=el('input',{type:'text',maxlength:'80',placeholder:'What was it?','aria-label':'Name '+titleOf(gid)});
+  const save=()=>{ const v=i.value.trim(); if(!v||!S.players[gid]) return; i.blur(); act(()=>putPlayer(gid,Object.assign(clone(S.players[gid]),{title:v}))); };
+  i.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); save(); } });
+  return el('div',{class:'row'}, i, el('button',{class:'btn small ghost',type:'button',text:'Save',click:save})); }
+function renderTable(){
+  const ae=document.activeElement; if(ae&&ae.tagName==='INPUT'&&$('pile').contains(ae)) return; // never rebuild a field someone is typing in
+  const g=S.game, mine=canAct(), cur=g.current, swap=g.phase==='swap', me=myEntry(), youAreUp=me&&me[0]===cur;
+  const who = youAreUp ? 'You are up, '+nameOf(cur) : nameOf(cur)+' is up';
+  const b=$('banner'); b.replaceChildren(
+    el('div',{}, el('div',{class:'mono',text: swap?'Final swap':'Turn '+Math.min(g.turn+1,g.order.length)+' of '+g.order.length}),
+      el('h2',{text: swap?(youAreUp?'One last trade, '+nameOf(cur)+'?':nameOf(cur)+' gets one last trade'):who}),
+      el('p',{text: swap ? (mine?'Trade for any unlocked gift, or keep what you have.':'They went first, so they may trade for any unlocked gift.')
+        : g.blocked&&mine ? 'Open a wrapped parcel or steal a different gift. No stealing straight back.'
+        : mine ? (isSolo()||!youAreUp?'Click their choice: open a wrapped parcel or steal an opened gift.':'Open a wrapped parcel or steal an opened gift.')
+        : 'Waiting for their move.'})),
+    swap&&mine ? el('button',{class:'btn',type:'button',text:'Keep my gift',click:()=>act(()=>putGame(move(S.game,'keep')))}) : null);
+  const pileIds=g.order.slice().sort();
+  const opened=new Set(Object.keys(g.held)); const fresh = S.seenOpen ? [...opened].filter(k=>!S.seenOpen.has(k)) : []; S.seenOpen=opened;
+  $('pile').replaceChildren(...pileIds.map((gid,i)=>{ const no=el('span',{class:'no',text:'No. '+String(i+1).padStart(2,'0')}), h=g.held[gid];
+    if(!h) return el('div',{class:'gift wrapped '+wrapClass(gid)}, no,
+      mine&&!swap ? el('button',{class:'btn small',type:'button',text:'Open','aria-label':'Open parcel number '+(i+1),click:()=>act(()=>putGame(move(S.game,'open',gid)))}) : null);
+    const p=S.players[gid]||{}, locked=isLocked(g,gid), take=mine&&canTake(g,gid);
+    const pips=el('div',{class:'pips'+(locked?' locked':'')}, Array.from({length:g.maxSteals},(_,k)=>el('i',{class:k<h.steals?'on':''})),
+      el('span',{text: locked?'Locked':h.steals?'Stolen '+h.steals+' of '+g.maxSteals:'Not stolen yet'}));
+    return el('div',{class:'gift open'+(take?' mine-turn':'')+(fresh.includes(gid)?' pop':'')}, el('div',{class:'scrap '+wrapClass(gid),'aria-hidden':'true'}),
+      el('div',{class:'in'}, el('h3',{text:cap(titleOf(gid))}),
+        p.live||!p.title?el('p',{text:p.title?'From '+nameOf(gid):nameOf(gid)+', unwrap it on camera.'}):null,
+        !p.title&&S.players[gid]&&(canHost()||(S.meId&&p.by===S.meId&&!S.readOnly))?nameBox(gid):null, p.note?el('p',{text:p.note}):null,
+        p.link&&/^https:\/\//i.test(p.link)?el('a',{href:p.link,target:'_blank',rel:'noopener noreferrer',text:'See it'}):null,
+        el('div',{class:'held',text:'Held by '+nameOf(h.holder)}), pips,
+        take ? el('button',{class:'btn small',type:'button',text:swap?'Trade for this':'Steal','aria-label':(swap?'Trade for ':'Steal ')+titleOf(gid),click:()=>act(()=>putGame(move(S.game,swap?'swap':'steal',gid)))})
+          : mine&&!swap&&gid===g.blocked ? el('p',{text:'Just taken from them. No steal-backs.'}) : null));
+  }));
+  $('order').replaceChildren(...g.order.map((pid,i)=>{ const gid=giftOf(g,pid);
+    return el('li',{class:pid===cur?'now':''}, el('span',{class:'n',text:String(i+1).padStart(2,'0')}), el('span',{text:nameOf(pid)+(me&&me[0]===pid?' (you)':'')}),
+      el('small',{text: gid?titleOf(gid):(pid===cur?'Choosing now':'Empty-handed')})); }));
+  const lg=g.log.slice(-10).reverse(); $('log').replaceChildren(...(lg.length?lg.map(e=>el('li',{text:logLine(e)})):[el('li',{text:'Nothing opened yet.'})]));
+  $('hostTools').hidden=!canHost();
+  if(canHost()) $('hostRow').replaceChildren(
+    el('button',{class:'btn small ghost',type:'button',text:'Undo last move',disabled:!g.undo,click:()=>act(()=>putGame(undoMove(S.game)))}),
+    twoStep('Stop and go back to the guest list',()=>act(()=>putGame(Object.assign(defaultGame(),{maxSteals:g.maxSteals,finalSwap:g.finalSwap})))));
+}
+function resultsText(){ const g=S.game; return ['White elephant results'].concat(g.order.map(pid=>{ const gid=giftOf(g,pid); return gid ? nameOf(pid)+' gets '+titleOf(gid)+(gid===pid?' (their own gift)':' from '+nameOf(gid)) : nameOf(pid)+' ended up empty-handed'; })).join('\n'); }
+function renderDone(){
+  const g=S.game;
+  $('results').replaceChildren(...g.order.map(pid=>{ const gid=giftOf(g,pid), p=gid?(S.players[gid]||{}):{};
+    return el('li',{}, el('div',{class:'scrap '+(gid?wrapClass(gid):''),'aria-hidden':'true'}),
+      el('div',{class:'in'}, el('span',{class:'muted',text:nameOf(pid)+' takes home'}), el('b',{text:gid?cap(titleOf(gid)):'Nothing, somehow'}), p.note?el('span',{class:'muted',text:p.note}):null,
+        p.link&&/^https:\/\//i.test(p.link)?el('a',{href:p.link,target:'_blank',rel:'noopener noreferrer',text:'See it'}):null,
+        gid?el('div',{class:'ship',text: gid===pid ? 'Their own gift came back to them. No postage needed.' : nameOf(gid)+' sends this to '+nameOf(pid)+'.'}):null)); }));
+  const row=[el('button',{class:'btn',type:'button',text:'Copy the results',click:()=>{ const t=resultsText(); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Results copied.'),()=>toast('Copying is blocked here. Select the list and copy it by hand.')); }})];
+  if(canHost()){
+    row.push(el('button',{class:'btn ghost',type:'button',text:'Undo the last move',disabled:!g.undo,click:()=>act(()=>putGame(undoMove(S.game)))}));
+    row.push(twoStep('Play again with the same guests',()=>act(()=>putGame(Object.assign(defaultGame(),{maxSteals:g.maxSteals,finalSwap:g.finalSwap}))),'btn ghost'));
+    row.push(twoStep('Clear everyone for a new party',()=>act(async()=>{ await putGame(Object.assign(defaultGame(),{maxSteals:g.maxSteals,finalSwap:g.finalSwap})); for(const id of Object.keys(S.players)) await delPlayer(id); fillForm(null); S.prefilled=false; }),'btn ghost'));
+  }
+  $('doneRow').replaceChildren(...row);
+}
+function renderStatus(){
+  const chip=$('chip'); let cls='chip', text, role;
+  if(S.mode==='loading'){ text='Connecting to the shared game'; role='Checking whether this page can sync between everyone on the call.'; }
+  else if(isSolo()){ cls+=' solo'; text='One-screen game'; role='This copy does not sync. Share your screen on the call and click for each player as they call out a move.'; }
+  else if(S.dead){ cls+=' bad'; text='Connection lost'; role='Reload the page to rejoin the shared game.'; }
+  else if(S.slow){ cls+=' bad'; text='Cannot reach the shared game yet'; role='Still trying. What you see may be out of date.'; }
+  else { cls+=' live'; text='Live for everyone on this page';
+    role = !S.userReady ? 'Working out who you are.' : S.readOnly ? 'You are watching. Call out your move and the host will click it for you.'
+      : S.host ? 'You are the host. You start the game and can move for anyone.' : 'Take your own turn when your name comes up.'; }
+  chip.className=cls; $('chipText').textContent=text; $('role').textContent=role;
+}
+function render(){
+  renderStatus();
+  const ph=S.game.phase;
+  $('lobby').hidden = ph!=='lobby'; $('table').hidden = !(ph==='playing'||ph==='swap'); $('done').hidden = ph!=='done';
+  if(ph==='lobby'){ S.seenOpen=null; renderLobby(); } else if(ph==='done') renderDone(); else renderTable();
+}
+
+/* ----- connecting ----- */
+function goSolo(){ if(S.mode==='solo') return; S.mode='solo'; S.host=true; $('soloNow').hidden=true;
+  let saved=pendingSolo; if(!saved){ try{ saved=JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){} }
+  if(saved&&saved.players&&saved.game){ S.players=saved.players; S.game=normalize(saved.game); }
+  render(); }
+function subscribe(db){
+  const timer=setTimeout(()=>{ S.slow=true; renderStatus(); },10000);
+  const ok=m=>{ if(!m.fromCache){ clearTimeout(timer); S.slow=false; } };
+  const fail=()=>{ clearTimeout(timer); S.dead=true; render(); };
+  db.collection('players').onSnapshot(snap=>{ const p={}; for(const d of snap.docs){ const v=d.data(); if(v) p[d.id]=clone(v); } S.players=p; S.readyP=true; ok(snap.metadata); render(); }, fail);
+  db.doc('game/state').onSnapshot(snap=>{ S.game=normalize(snap.exists?snap.data():null); if(!snap.metadata.fromCache) S.confirmedG=true; ok(snap.metadata); render(); }, fail);
+}
+async function start(hot){
+  hot=hot||{}; if(hot.solo) pendingSolo=hot.solo;
+  if(hot.draft){ $('nm').value=hot.draft.nm||''; $('gf').value=hot.draft.gf||''; $('nt').value=hot.draft.nt||''; $('lk').value=hot.draft.lk||''; if(hot.draft.nm||hot.draft.gf) S.prefilled=true; }
+  render();
+  const c=window.claude; if(!c||typeof c.use!=='function'){ goSolo(); return; }
+  const offer=setTimeout(()=>{ if(S.mode==='loading') $('soloNow').hidden=false; },6000);
+  let db=null; try{ db=await c.use('db'); }catch(e){}
+  clearTimeout(offer);
+  if(S.mode==='solo') return;
+  if(!db){ goSolo(); return; }
+  S.db=db; S.mode='shared'; $('soloNow').hidden=true; subscribe(db); render();
+  let user=null; try{ user=await c.use('user'); }catch(e){}
+  if(user){ try{ S.meId=await user.id(); S.host=!!(await user.isOwner())||!!(await user.canEdit()); if((await user.can('data.write'))===false) S.readOnly=true; }catch(e){} }
+  else S.host=true;
+  S.userReady=true; render();
+}
+$('soloNow').addEventListener('click', goSolo);
+window.claude?.hot?.snapshot?.(()=>({solo:isSolo()?{players:S.players,game:S.game}:null,draft:{nm:$('nm').value,gf:$('gf').value,nt:$('nt').value,lk:$('lk').value}}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
